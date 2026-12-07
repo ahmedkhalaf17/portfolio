@@ -93,6 +93,52 @@ try{lang=localStorage.getItem('ak-lang')||'ar'}catch(e){}
 const t=k=>T[lang][k]||'';
 const L=(o,k='')=>esc(lang==='ar'?o[k+'ar']??o.ar:o[k+'en']??o.en);
 const $=s=>document.querySelector(s);
+/* ---------- testimonials, visitor comments, views ---------- */
+/* comments are sent to WhatsApp; approved ones are added to data.json → reviews */
+const WA='201017831076',CNT='https://api.counterapi.dev/v1/ahmedkhalaf17-portfolio/visits/';
+Object.assign(T.ar,{tsK:'آراء العملاء',tsT:'قالوا إيه بعد ما الشغل اتطبع',tsP:'عملاء اشتغلت معاهم، كاتبين رأيهم بنفسهم.',
+vcK:'الآراء',vcT:'سيب رأيك',vcP:'شفت الشغل؟ قولي رأيك بصراحة. ولو اشتغلنا مع بعض قبل كده، اختار "عميل" ورأيك هيظهر في آراء العملاء. كل التعليقات بتظهر بعد المراجعة.',vkV:'زائر',vkC:'عميل اشتغلت معاه',vfRole:'شغلانتك أو اسم شركتك',vfJob:'اشتغلنا في إيه؟ (رول أب، منيو...)',tEmpty:'اشتغلت معايا قبل كده؟ <a href="#opinions">اكتب رأيك</a> واختار "عميل".',
+vfT:'اكتب تعليقك',vfName:'اسمك',vfMsg:'رأيك',vfSend:'ابعت على واتساب',vfOk:'اتفتحلك واتساب، دوس إرسال وتعليقك هيوصلني. هيظهر هنا بعد المراجعة.',vfErr:'حصلت مشكلة، جرّب تاني بعد شوية.',vfMiss:'اكتب اسمك ورأيك الأول.',vfOff:'التعليقات هتتفعل قريب.',
+vEmpty:'لسه مفيش تعليقات. كن أول واحد!',views:'زيارة للموقع',job:'الشغل'});
+Object.assign(T.en,{tsK:'Client testimonials',tsT:'What they said once it was printed',tsP:'Clients I worked with, in their own words.',
+vcK:'Opinions',vcT:'Leave your opinion',vcP:'Seen the work? Tell me honestly. If we worked together, pick "Client" and your words will show under client testimonials. All comments appear after review.',vkV:'Visitor',vkC:'Client I worked with',vfRole:'Your role or company',vfJob:'What did we work on? (roll-up, menu...)',tEmpty:'Worked with me before? <a href="#opinions">Write your opinion</a> and pick "Client".',
+vfT:'Write a comment',vfName:'Your name',vfMsg:'Your opinion',vfSend:'Send via WhatsApp',vfOk:'WhatsApp opened. Hit send and your comment reaches me. It will show here after review.',vfErr:'Something went wrong, please try again shortly.',vfMiss:'Please write your name and opinion first.',vfOff:'Comments are coming soon.',
+vEmpty:'No comments yet. Be the first!',views:'site visits',job:'Job'});
+const BC=['var(--c)','var(--m)','var(--y)','var(--or2)'];
+const ini=n=>esc((String(n||'?').trim()[0]||'?').toUpperCase());
+function renderTestimonials(){
+  const el=$('#tgrid');if(!el)return;
+  const list=(VC||[]).filter(c=>c.kind==='client');
+  if(!list.length){el.innerHTML=VC===null?'':`<p class="tempty">${t('tEmpty')}</p>`;return}
+  el.innerHTML=list.map(x=>`<figure class="proof rv in"><span class="q" aria-hidden="true">“</span><blockquote>${esc(x.message)}</blockquote><figcaption class="pwho"><span class="av">${ini(x.name)}</span><span><b>${esc(x.name)}</b><span>${esc(x.role||'')}</span></span></figcaption>${x.job?`<div class="ticket"><span>${t('job')}: ${esc(x.job)}</span><span class="cmyk"><i></i><i></i><i></i><i></i></span></div>`:''}</figure>`).join('');
+}
+let VC=null;
+function loadComments(){VC=((D&&D.reviews)||[]).filter(c=>c&&c.name&&c.message);renderComments();renderTestimonials()}
+function renderComments(){
+  const el=$('#vlist');if(!el)return;
+  if(VC===null){el.innerHTML='';return}
+  const V=VC.filter(c=>c.kind!=='client');
+  if(!V.length){el.innerHTML=`<p class="vempty">${t('vEmpty')}</p>`;return}
+  const fmt=d=>{try{return new Date(d).toLocaleDateString(lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{day:'numeric',month:'short',year:'numeric'})}catch(e){return''}};
+  el.innerHTML=V.map((c,i)=>`<div class="bub" style="--bc:${BC[i%4]}"><span class="av">${ini(c.name)}</span><div class="bd"><b>${esc(c.name)}</b><time>${fmt(c.created_at)}</time><p>${esc(c.message)}</p></div></div>`).join('');
+}
+$('#vform').addEventListener('change',e=>{if(e.target.name==='kind')e.currentTarget.classList.toggle('client',e.target.value==='client')});
+$('#vform').addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target,note=$('#vnote'),btn=f.querySelector('button');
+  const name=f.elements.name.value.trim(),message=f.elements.msg.value.trim(),kind=f.elements.kind.value==='client'?'client':'visitor';
+  if(f.elements.web.value)return;
+  if(!name||!message){note.textContent=t('vfMiss');return}
+  const role=f.elements.role.value.trim(),job=f.elements.job.value.trim();
+  const txt=['💬 '+(kind==='client'?'رأي عميل جديد':'تعليق زائر جديد')+' على الموقع','الاسم: '+name,kind==='client'&&role?'الشغلانة/الشركة: '+role:'',kind==='client'&&job?'الشغل: '+job:'','',message].filter((x,i)=>x||i===4).join('\n');
+  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
+  f.reset();f.classList.remove('client');note.textContent=t('vfOk');
+});
+async function loadViews(){
+  let path='';try{if(!sessionStorage.getItem('ak-v')){path='up';sessionStorage.setItem('ak-v','1')}}catch(e){}
+  try{const r=await fetch(CNT+path);if(!r.ok)return;const j=await r.json();const n=+(j.count??j.value??(j.data&&(j.data.up_count??j.data.count)));if(!(n>=1))return;
+    const el=$('#viewsN');$('#views').hidden=false;$('#views').parentElement.classList.add('has5');el.dataset.to=n;el.classList.add('count');el.textContent='0';cio.observe(el)}catch(e){}
+}
+
 /* ---------- lightbox ---------- */
 let LB=[],LI=0;
 const lb=$('#lb'),lbi=$('#lbi');
@@ -233,7 +279,7 @@ function applyText(){
   $('#lang').textContent=lang==='ar'?'EN':'ع';
   $('#lbp').textContent=lang==='ar'?'→':'←';$('#lbn').textContent=lang==='ar'?'←':'→';
 }
-function renderAll(){REG={};rid=0;applyText();renderNav();renderHome();renderCases();renderPrint();renderFronts();renderLogos();renderSocial();renderCeo();renderMentor();observe(document);bindCounters()}
+function renderAll(){REG={};rid=0;applyText();renderNav();renderHome();renderCases();renderPrint();renderFronts();renderLogos();renderSocial();renderCeo();renderMentor();renderTestimonials();renderComments();observe(document);bindCounters()}
 const VIEWS=['home','cases','print','fronts','logos','social','ceo','mentor'];
 function route(){const h=location.hash.slice(1);return VIEWS.includes(h)?h:(h==='contact'||h==='about'?'home':'home')}
 function show(){
@@ -252,5 +298,5 @@ $('#psub').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 const nav=$('#nav');addEventListener('scroll',()=>nav.classList.toggle('on',scrollY>40),{passive:true});
 /* hero glow follows pointer */
 const hero=document.querySelector('.hero');hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();hero.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%')},{passive:true});
-fetch('data.json').then(r=>r.json()).then(d=>{D=d;renderAll();show()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:100px 20px;text-align:center">Could not load the portfolio data.</p>')});
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;renderAll();show();loadComments();loadViews()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:100px 20px;text-align:center">Could not load the portfolio data.</p>')});
 }
