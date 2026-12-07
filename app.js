@@ -95,7 +95,7 @@ const L=(o,k='')=>esc(lang==='ar'?o[k+'ar']??o.ar:o[k+'en']??o.en);
 const $=s=>document.querySelector(s);
 /* ---------- testimonials, visitor comments, views ---------- */
 /* comments are sent to WhatsApp; approved ones are added to data.json → reviews */
-const WA='201017831076',CNT='https://api.counterapi.dev/v1/ahmedkhalaf17-portfolio/visits/';
+const WA='201017831076',CNT='https://countapi.mileshilliard.com/api/v1/',CKEY='ahmedkhalaf17_portfolio_visits';
 Object.assign(T.ar,{tsK:'آراء العملاء',tsT:'قالوا إيه بعد ما الشغل اتطبع',tsP:'عملاء اشتغلت معاهم، كاتبين رأيهم بنفسهم.',
 vcK:'الآراء',vcT:'سيب رأيك',vcP:'شفت الشغل؟ قولي رأيك بصراحة. ولو اشتغلنا مع بعض قبل كده، اختار "عميل" ورأيك هيظهر في آراء العملاء. كل التعليقات بتظهر بعد المراجعة.',vkV:'زائر',vkC:'عميل اشتغلت معاه',vfRole:'شغلانتك أو اسم شركتك',vfJob:'اشتغلنا في إيه؟ (رول أب، منيو...)',tEmpty:'اشتغلت معايا قبل كده؟ <a href="#opinions">اكتب رأيك</a> واختار "عميل".',
 vfT:'اكتب تعليقك',vfName:'اسمك',vfMsg:'رأيك',vfSend:'ابعت على واتساب',vfOk:'اتفتحلك واتساب، دوس إرسال وتعليقك هيوصلني. هيظهر هنا بعد المراجعة.',vfErr:'حصلت مشكلة، جرّب تاني بعد شوية.',vfMiss:'اكتب اسمك ورأيك الأول.',vfOff:'التعليقات هتتفعل قريب.',
@@ -134,8 +134,8 @@ $('#vform').addEventListener('submit',async e=>{
   f.reset();f.classList.remove('client');note.textContent=t('vfOk');
 });
 async function loadViews(){
-  let path='';try{if(!sessionStorage.getItem('ak-v')){path='up';sessionStorage.setItem('ak-v','1')}}catch(e){}
-  try{const r=await fetch(CNT+path);if(!r.ok)return;const j=await r.json();const n=+(j.count??j.value??(j.data&&(j.data.up_count??j.data.count)));if(!(n>=1))return;
+  let path='get/';try{if(!sessionStorage.getItem('ak-v')){path='hit/';sessionStorage.setItem('ak-v','1')}}catch(e){}
+  try{const r=await fetch(CNT+path+CKEY);if(!r.ok)return;const j=await r.json();const n=+(j.count??j.value??(j.data&&(j.data.up_count??j.data.count)));if(!(n>=1))return;
     const el=$('#viewsN');$('#views').hidden=false;$('#views').parentElement.classList.add('has5');el.dataset.to=n;el.classList.add('count');el.textContent='0';cio.observe(el)}catch(e){}
 }
 
