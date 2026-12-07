@@ -298,5 +298,5 @@ $('#psub').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 const nav=$('#nav');addEventListener('scroll',()=>nav.classList.toggle('on',scrollY>40),{passive:true});
 /* hero glow follows pointer */
 const hero=document.querySelector('.hero');hero.addEventListener('pointermove',e=>{const r=hero.getBoundingClientRect();hero.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%')},{passive:true});
-fetch('data.json').then(r=>r.json()).then(d=>{D=d;renderAll();show();loadComments();loadViews()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:100px 20px;text-align:center">Could not load the portfolio data.</p>')});
+fetch('data.json?v='+Date.now()).then(r=>r.json()).then(d=>{D=d;renderAll();show();loadComments();loadViews()}).catch(()=>{document.body.insertAdjacentHTML('afterbegin','<p style="padding:100px 20px;text-align:center">Could not load the portfolio data.</p>')});
 }
