@@ -1,0 +1,22 @@
+# Keeps the free Supabase project (comments) awake.
+# Reads the comments table directly - does NOT open the site, so it never adds to the views counter.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "*/25 * * * *"   # every 25 minutes (GitHub may run it a little late)
+  workflow_dispatch:
+
+permissions:
+  actions: write   # lets the keepalive step stop GitHub from disabling this schedule after 60 quiet days
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        run: |
+          curl -fsS "https://njjibypjcdsyrrxlbmkk.supabase.co/rest/v1/comments?select=id&limit=1" \
+            -H "apikey: sb_publishable_WcNT1ff5W0vIHcJ696yFUQ_yr73WPmc" -o /dev/null -w "Supabase answered: %{http_code}\n"
+      - name: Keep this scheduled workflow enabled
+        uses: gautamkrishnar/keepalive-workflow@v2
