@@ -94,15 +94,17 @@ const t=k=>T[lang][k]||'';
 const L=(o,k='')=>esc(lang==='ar'?o[k+'ar']??o.ar:o[k+'en']??o.en);
 const $=s=>document.querySelector(s);
 /* ---------- testimonials, visitor comments, views ---------- */
-/* comments are sent to WhatsApp; approved ones are added to data.json → reviews */
-const WA='201017831076',CNT='https://countapi.mileshilliard.com/api/v1/',CKEY='ahmedkhalaf17_portfolio_visits';
+/* comments: stored in Supabase and shown immediately (delete unwanted ones from the dashboard) */
+const SB={url:'https://njjibypjcdsyrrxlbmkk.supabase.co',key:'sb_publishable_WcNT1ff5W0vIHcJ696yFUQ_yr73WPmc'};
+const sb=(path,opt={})=>fetch(SB.url+'/rest/v1/'+path,{...opt,headers:{apikey:SB.key,'Content-Type':'application/json',...(opt.headers||{})}});
+const CNT='https://countapi.mileshilliard.com/api/v1/',CKEY='ahmedkhalaf17_portfolio_visits';
 Object.assign(T.ar,{tsK:'آراء العملاء',tsT:'قالوا إيه بعد ما الشغل اتطبع',tsP:'عملاء اشتغلت معاهم، كاتبين رأيهم بنفسهم.',
-vcK:'الآراء',vcT:'سيب رأيك',vcP:'شفت الشغل؟ قولي رأيك بصراحة. ولو اشتغلنا مع بعض قبل كده، اختار "عميل" ورأيك هيظهر في آراء العملاء. كل التعليقات بتظهر بعد المراجعة.',vkV:'زائر',vkC:'عميل اشتغلت معاه',vfRole:'شغلانتك أو اسم شركتك',vfJob:'اشتغلنا في إيه؟ (رول أب، منيو...)',tEmpty:'اشتغلت معايا قبل كده؟ <a href="#opinions">اكتب رأيك</a> واختار "عميل".',
-vfT:'اكتب تعليقك',vfName:'اسمك',vfMsg:'رأيك',vfSend:'ابعت على واتساب',vfOk:'اتفتحلك واتساب، دوس إرسال وتعليقك هيوصلني. هيظهر هنا بعد المراجعة.',vfErr:'حصلت مشكلة، جرّب تاني بعد شوية.',vfMiss:'اكتب اسمك ورأيك الأول.',vfOff:'التعليقات هتتفعل قريب.',
+vcK:'الآراء',vcT:'سيب رأيك',vcP:'شفت الشغل؟ قولي رأيك بصراحة. ولو اشتغلنا مع بعض قبل كده، اختار "عميل" ورأيك هيظهر في آراء العملاء. ',vkV:'زائر',vkC:'عميل اشتغلت معاه',vfRole:'شغلانتك أو اسم شركتك',vfJob:'اشتغلنا في إيه؟ (رول أب، منيو...)',tEmpty:'اشتغلت معايا قبل كده؟ <a href="#opinions">اكتب رأيك</a> واختار "عميل".',
+vfT:'اكتب تعليقك',vfName:'اسمك',vfMsg:'رأيك',vfSend:'انشر',vfOk:'اتنشر تعليقك، شكرًا! 🙌',vfErr:'حصلت مشكلة، جرّب تاني بعد شوية.',vfMiss:'اكتب اسمك ورأيك الأول.',vfOff:'التعليقات هتتفعل قريب.',
 vEmpty:'لسه مفيش تعليقات. كن أول واحد!',views:'زيارة للموقع',job:'الشغل'});
 Object.assign(T.en,{tsK:'Client testimonials',tsT:'What they said once it was printed',tsP:'Clients I worked with, in their own words.',
-vcK:'Opinions',vcT:'Leave your opinion',vcP:'Seen the work? Tell me honestly. If we worked together, pick "Client" and your words will show under client testimonials. All comments appear after review.',vkV:'Visitor',vkC:'Client I worked with',vfRole:'Your role or company',vfJob:'What did we work on? (roll-up, menu...)',tEmpty:'Worked with me before? <a href="#opinions">Write your opinion</a> and pick "Client".',
-vfT:'Write a comment',vfName:'Your name',vfMsg:'Your opinion',vfSend:'Send via WhatsApp',vfOk:'WhatsApp opened. Hit send and your comment reaches me. It will show here after review.',vfErr:'Something went wrong, please try again shortly.',vfMiss:'Please write your name and opinion first.',vfOff:'Comments are coming soon.',
+vcK:'Opinions',vcT:'Leave your opinion',vcP:'Seen the work? Tell me honestly. If we worked together, pick "Client" and your words will show under client testimonials. ',vkV:'Visitor',vkC:'Client I worked with',vfRole:'Your role or company',vfJob:'What did we work on? (roll-up, menu...)',tEmpty:'Worked with me before? <a href="#opinions">Write your opinion</a> and pick "Client".',
+vfT:'Write a comment',vfName:'Your name',vfMsg:'Your opinion',vfSend:'Post',vfOk:'Your comment is live, thank you! 🙌',vfErr:'Something went wrong, please try again shortly.',vfMiss:'Please write your name and opinion first.',vfOff:'Comments are coming soon.',
 vEmpty:'No comments yet. Be the first!',views:'site visits',job:'Job'});
 const BC=['var(--c)','var(--m)','var(--y)','var(--or2)'];
 const ini=n=>esc((String(n||'?').trim()[0]||'?').toUpperCase());
@@ -113,7 +115,11 @@ function renderTestimonials(){
   el.innerHTML=list.map(x=>`<figure class="proof rv in"><span class="q" aria-hidden="true">“</span><blockquote>${esc(x.message)}</blockquote><figcaption class="pwho"><span class="av">${ini(x.name)}</span><span><b>${esc(x.name)}</b><span>${esc(x.role||'')}</span></span></figcaption>${x.job?`<div class="ticket"><span>${t('job')}: ${esc(x.job)}</span><span class="cmyk"><i></i><i></i><i></i><i></i></span></div>`:''}</figure>`).join('');
 }
 let VC=null;
-function loadComments(){VC=((D&&D.reviews)||[]).filter(c=>c&&c.name&&c.message);renderComments();renderTestimonials()}
+async function loadComments(){
+  let list=((D&&D.reviews)||[]);
+  try{const r=await sb('comments?select=name,message,created_at,kind,role,job&order=created_at.desc&limit=100');if(r.ok)list=list.concat(await r.json())}catch(e){}
+  VC=list.filter(c=>c&&c.name&&c.message);renderComments();renderTestimonials();
+}
 function renderComments(){
   const el=$('#vlist');if(!el)return;
   if(VC===null){el.innerHTML='';return}
@@ -128,10 +134,15 @@ $('#vform').addEventListener('submit',async e=>{
   const name=f.elements.name.value.trim(),message=f.elements.msg.value.trim(),kind=f.elements.kind.value==='client'?'client':'visitor';
   if(f.elements.web.value)return;
   if(!name||!message){note.textContent=t('vfMiss');return}
-  const role=f.elements.role.value.trim(),job=f.elements.job.value.trim();
-  const txt=['💬 '+(kind==='client'?'رأي عميل جديد':'تعليق زائر جديد')+' على الموقع','الاسم: '+name,kind==='client'&&role?'الشغلانة/الشركة: '+role:'',kind==='client'&&job?'الشغل: '+job:'','',message].filter((x,i)=>x||i===4).join('\n');
-  window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
-  f.reset();f.classList.remove('client');note.textContent=t('vfOk');
+  const role=f.elements.role.value.trim().slice(0,80),job=f.elements.job.value.trim().slice(0,60);
+  const row={name:name.slice(0,60),message:message.slice(0,600),kind,role:kind==='client'&&role?role:null,job:kind==='client'&&job?job:null};
+  btn.disabled=true;note.textContent='';
+  try{const r=await sb('comments',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)});if(!r.ok)throw 0;
+    VC=[{...row,created_at:new Date().toISOString()}].concat(VC||[]);renderComments();renderTestimonials();
+    f.reset();f.classList.remove('client');note.textContent=t('vfOk');
+    document.getElementById(kind==='client'?'tgrid':'vlist').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(err){note.textContent=t('vfErr')}
+  btn.disabled=false;
 });
 async function loadViews(){
   let path='get/';try{if(!sessionStorage.getItem('ak-v')){path='hit/';sessionStorage.setItem('ak-v','1')}}catch(e){}
